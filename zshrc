@@ -164,6 +164,9 @@ export PATH="$HOME/bin:$PATH"
 # opencode
 export PATH=/Users/paul/.opencode/bin:$PATH
 export OPENCODE_ENABLE_EXA=1  # enables built-in websearch tool
+
+# llm-pool (ai-codriver): Codex may run to 99 % of its 5-hour and weekly windows (default holds at 85)
+export LLM_POOL_CODEX_HOLD_5H=99 LLM_POOL_CODEX_HOLD_WEEK=99
 export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 
 # Private, per-machine settings that stay out of this repository
