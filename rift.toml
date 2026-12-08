@@ -93,10 +93,14 @@ workspace_names = ["1", "2", "3", "4"]
 
 # Every screen gets a pinned workspace; without pins rift can put all
 # workspaces on one screen at startup. Names come from `rift-cli query displays`.
+# A list is tried in order and the first connected display wins, so one set of
+# rules covers both desks:
+#   with U2719DC: U2719DC 1+2, U2515H 3, built-in 4
+#   with Lenovo:  U2515H 1+2, LEN T24d-10 3, built-in 4
 workspace_rules = [
-  { workspace = "1", display = "DELL U2719DC" },
-  { workspace = "2", display = "DELL U2719DC" },
-  { workspace = "3", display = "DELL U2515H" },
+  { workspace = "1", display = ["DELL U2719DC", "DELL U2515H"] },
+  { workspace = "2", display = ["DELL U2719DC", "DELL U2515H"] },
+  { workspace = "3", display = ["LEN T24d-10", "DELL U2515H"] },
   { workspace = "4", display = "builtin" },
 ]
 
@@ -104,6 +108,7 @@ workspace_rules = [
 app_rules = [
   { app_id = "com.omnigroup.OmniFocus4", floating = true },
   { app_id = "com.spotify.client", floating = true },
+  { app_id = "rocks.spotifast.Spotifast", floating = true },
   { app_id = "com.cocoatech.PathFinder", floating = true },
   { app_id = "app.boringbar.stable", floating = true },
   { app_id = "app.portal.ios.v1", floating = true },
@@ -112,8 +117,12 @@ app_rules = [
 
 [keys]
 # Meta = Cmd
-"Alt + Shift + Ctrl + Meta + Left" = { move_window_to_display = { selector = "left" } }
-"Alt + Shift + Ctrl + Meta + Right" = { move_window_to_display = { selector = "right" } }
+# Move the focused window to the display on the left / right. Rift leaves a
+# tiled window's bottom edge where the old display ended, and laying out the
+# workspace again doesn't fix it; floating the window and tiling it again does
+# (github.com/acsandmann/rift/issues/665). Floating windows are left alone.
+"Alt + Shift + Ctrl + Meta + Left" = { exec = ["/bin/sh", "-c", '''w=$(/opt/homebrew/bin/rift-cli query workspaces | /usr/bin/jq -c '.[] | select(.is_focused) | .windows[] | select(.is_focused and (.is_floating | not)) | .id'); /opt/homebrew/bin/rift-cli execute display move-window --direction left; [ -n "$w" ] && { sleep 0.3; /opt/homebrew/bin/rift-cli execute window focus --window-id "$w"; /opt/homebrew/bin/rift-cli execute window toggle-float; /opt/homebrew/bin/rift-cli execute window toggle-float; }'''] }
+"Alt + Shift + Ctrl + Meta + Right" = { exec = ["/bin/sh", "-c", '''w=$(/opt/homebrew/bin/rift-cli query workspaces | /usr/bin/jq -c '.[] | select(.is_focused) | .windows[] | select(.is_focused and (.is_floating | not)) | .id'); /opt/homebrew/bin/rift-cli execute display move-window --direction right; [ -n "$w" ] && { sleep 0.3; /opt/homebrew/bin/rift-cli execute window focus --window-id "$w"; /opt/homebrew/bin/rift-cli execute window toggle-float; /opt/homebrew/bin/rift-cli execute window toggle-float; }'''] }
 # Hyper (Caps Lock via Karabiner) + Up: switch the focused workspace between
 # the stack layout and tiles (Alt + Ctrl + 5 / Alt + Ctrl + 1). Rift has no
 # toggle command, so ask it for the current layout and set the other one.
