@@ -66,7 +66,7 @@ DISABLE_UPDATE_PROMPT=true
 # Custom plugins may be added to ~/.oh-my-zsh/custom/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git colored-man-pages colorize zsh-autosuggestions zsh-syntax-highlighting)
+plugins=(git colored-man-pages colorize fzf-tab zsh-autosuggestions zsh-syntax-highlighting)
 
 # User configuration
 # Gitignore.io function
@@ -111,15 +111,6 @@ xx() {
   curl cheat.sh/$1
 }
 
-# open fzf window with dirs and cd into it - https://prakashdanish.github.io/2018/08/03/command-line-dir-switcher.html
-function quick_find () {
-    dir=$(find ~ -not -path '*/\.*' -type d -maxdepth 5 | fzf)
-    echo -ne "$dir"
-    cd $dir
-}
-zle -N quick_find_widget quick_find # define a widget for the func above
-bindkey "^p" quick_find_widget # remap ^p to the widget -> func
-
 # Function for opening location with code and sublime merge
 function open_with_code_and_sublime_merge {
     code $1
@@ -142,10 +133,27 @@ function rmux {
 }
 
 # Enable fzf - https://github.com/junegunn/fzf
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# List files with fd: faster, skips .gitignore'd files, includes dotfiles
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND='fd --hidden --exclude .git'
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+_fzf_compgen_path() { fd --hidden --exclude .git . "$1" }
+_fzf_compgen_dir() { fd --type d --hidden --exclude .git . "$1" }
+# Previews: file contents (bat) or folder listing
+export FZF_CTRL_T_OPTS="--preview '[ -d {} ] && CLICOLOR_FORCE=1 ls -1AG {} || bat -n --color=always --line-range :200 {}'"
+export FZF_ALT_C_OPTS="--preview 'CLICOLOR_FORCE=1 ls -1AG {}'"
+source <(fzf --zsh)
+
+# fzf-tab (plugin above): Tab completion in an fzf list - https://github.com/Aloxaf/fzf-tab
+zstyle ':completion:*' menu no
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'CLICOLOR_FORCE=1 ls -1AG $realpath'
 
 # Disable duplicate entries in the history - https://github.com/junegunn/fzf/issues/600#issuecomment-360075347
 setopt HIST_IGNORE_ALL_DUPS
+
+# Keep as many commands on disk as in memory (oh-my-zsh defaults SAVEHIST to 10000)
+SAVEHIST=50000
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
