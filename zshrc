@@ -179,3 +179,6 @@ export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 
 # Private, per-machine settings that stay out of this repository
 [ -r ~/.zshrc.local ] && source ~/.zshrc.local
+
+# Claude Code with the OmniFocus MCP server (not loaded in other sessions)
+alias claude-of="claude --mcp-config ~/.config/claude/omnifocus.json"
